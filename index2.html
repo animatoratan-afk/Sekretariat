@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengisian Biodata Anggota HADAPI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        /* Reset & Base Style */
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f7f6; margin: 0; padding: 15px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; box-sizing: border-box; }
+        
+        .form-container { background: white; width: 100%; max-width: 600px; padding: 25px; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.1); margin-top: 20px; margin-bottom: 20px; }
+        
+        .header { text-align: center; border-bottom: 2px solid #c0392b; margin-bottom: 25px; padding-bottom: 10px; }
+        .header h2 { color: #2c3e50; margin: 0; font-size: 1.5rem; text-transform: uppercase; }
+        .header p { color: #7f8c8d; font-size: 0.9rem; margin-top: 5px; }
+        
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-weight: bold; margin-bottom: 8px; color: #34495e; font-size: 0.9rem; }
+        
+        /* Input Design */
+        input, select, textarea { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-size: 16px; 
+            color: #2c3e50;
+            transition: 0.3s;
+            background: #fff;
+        }
+        
+        input:focus, select:focus, textarea:focus { border-color: #c0392b; outline: none; box-shadow: 0 0 8px rgba(192, 57, 43, 0.15); }
+
+        .grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+        
+        .btn-submit { 
+            background: #c0392b; 
+            color: white; 
+            border: none; 
+            width: 100%; 
+            padding: 15px; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            font-size: 1.1rem; 
+            transition: 0.3s; 
+            margin-top: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-submit:hover { background: #a93226; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(192, 57, 43, 0.3); }
+
+        #success-message { display: none; text-align: center; padding: 40px 10px; animation: fadeInUp 0.6s ease-out; }
+        .success-icon { font-size: 70px; color: #27ae60; margin-bottom: 15px; display: block; }
+        .success-title { color: #2c3e50; margin-bottom: 10px; }
+        .success-text { color: #7f8c8d; line-height: 1.6; margin-bottom: 25px; }
+
+        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; }
+        .spinner { border: 5px solid #f3f3f3; border-top: 5px solid #c0392b; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 480px) {
+            .form-container { padding: 20px; border-radius: 0; box-shadow: none; background: transparent; }
+            body { background: #fff; padding: 0; }
+            .header h2 { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="overlay">
+    <div class="spinner"></div>
+    <p style="margin-top: 15px; font-weight: bold; color: #c0392b;">Sedang Mengirim...</p>
+</div>
+
+<div class="form-container">
+    <div id="form-section">
+        <div class="header">
+            <h2>Biodata Anggota</h2>
+            <p>HADAPI INDONESIA</p>
+        </div>
+
+        <form id="formBiodata">
+            <div class="form-group"><label>Nama Lengkap</label><input type="text" id="nama" required placeholder="Nama sesuai KTP"></div>
+            
+            <div class="grid">
+                <div class="form-group"><label>ID Jammas</label><input type="text" id="jammas" placeholder="Masukkan ID Jammas"></div>
+                <div class="form-group"><label>No KSU</label><input type="text" id="ksu" placeholder="Masukkan No KSU"></div>
+                <div class="form-group"><label>Aktif Anggota</label><input type="text" id="aktif_anggota" placeholder="Contoh: LKS / Non LKS"></div>
+                
+                <div class="form-group"><label>Nama Orang Tua</label><input type="text" id="ortu" placeholder="Nama ayah/ibu"></div>
+                <div class="form-group"><label>Jenis Kelamin</label><select id="jk"><option>Laki-laki</option><option>Perempuan</option></select></div>
+                <div class="form-group"><label>Tempat Lahir</label><input type="text" id="tmp" placeholder="Kota/Kabupaten"></div>
+                <div class="form-group"><label>Tanggal Lahir</label><input type="date" id="tgl"></div>
+                <div class="form-group"><label>Usia</label><input type="number" id="usia" placeholder="Contoh: 20"></div>
+                
+                <div class="form-group">
+                    <label>Status Nikah</label>
+                    <select id="status_nikah">
+                        <option>Belum Menikah</option>
+                        <option>Sudah Menikah</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Status Bina</label>
+                    <select id="status_bina">
+                        <option>Belum Dibina</option>
+                        <option>Sudah Dibina</option>
+                    </select>
+                </div>
+
+                <div class="form-group"><label>Alumni Maz Angkatan</label><input type="number" id="maz" value="2026"></div>
+            </div>
+
+            <div class="form-group"><label>Alamat Lengkap</label><textarea id="alamat" rows="3" placeholder="Nama jalan, RT/RW, Desa, Kecamatan"></textarea></div>
+
+            <div class="grid">
+                <div class="form-group"><label>Pendidikan Terakhir</label><input type="text" id="pendidikan" placeholder="SMA/D3/S1"></div>
+                
+                <div class="form-group">
+                    <label>Kesehatan</label>
+                    <select id="kesehatan">
+                        <option>TIDAK ADA</option>
+                        <option>DOKTER</option>
+                        <option>PERAWAT</option>
+                        <option>BIDAN</option>
+                        <option>TERAPIS</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Olahraga</label>
+                    <select id="olahraga">
+                        <option>TIDAK ADA</option>
+                        <option>BASKET</option>
+                        <option>VOLI</option>
+                        <option>FUTSAL</option>
+                        <option>BADMINTON</option>
+                        <option>TENIS MEJA</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Kesenian</label>
+                    <select id="kesenian">
+                        <option>TIDAK ADA</option>
+                        <option>GITARIS</option>
+                        <option>BASIS</option>
+                        <option>DRAMER</option>
+                        <option>PIANIS</option>
+                        <option>VIONIS</option>
+                        <option>VOKALIS</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Koordinator Wilayah</label>
+                    <select id="wilayah">
+                        <option>Lebak</option><option>Provinsi</option><option>Pandeglang</option>
+                        <option>Kabupaten Tangerang</option><option>Kota Tangerang</option>
+                        <option>Kabupaten Serang</option><option>Cilegon</option>
+                        <option>Kota Serang</option><option>Tangerang Selatan</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>No Telpon (WA)</label><input type="tel" id="telp" placeholder="08xxxxxx"></div>
+                <div class="form-group">
+                    <label>Latihan Dasar Kepemimpinan</label>
+                    <select id="ldk">
+                        <option>Belum LDK</option><option>LDK 1</option><option>LDK 2</option><option>LDK 3</option><option>LDK 4</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Aktivitas Utama</label><select id="utama"><option>Bekerja</option><option>Kuliah</option><option>Usaha</option><option>Belum ada kegiatan</option></select></div>
+                <div class="form-group"><label>Keahlian Teknik</label><select id="teknik"><option>Tidak ada</option><option>IT</option><option>Listrik</option><option>Automotif</option></select></div>
+            </div>
+            
+            <button type="submit" class="btn-submit">Kirim Biodata</button>
+        </form>
+    </div>
+
+    <div id="success-message">
+        <i class="bi bi-check-circle-fill success-icon"></i>
+        <h2 class="success-title">Berhasil Dikirim!</h2>
+        <p class="success-text">Data Anda telah terdaftar di database <b>HADAPI INDONESIA</b>.</p>
+        <button class="btn-submit" style="background: #34495e;" onclick="location.reload()">Isi Form Baru</button>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyABkJXIiOt0bi7DhDULPb57qbYid1yDQC8",
+        authDomain: "hadapi-database.firebaseapp.com",
+        databaseURL: "https://hadapi-database-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "hadapi-database",
+        storageBucket: "hadapi-database.firebasestorage.app",
+        messagingSenderId: "583979731459",
+        appId: "1:583979731459:web:f6e713a8ca3b4b0daadc36"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database().ref("anggota");
+
+    document.getElementById('formBiodata').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        document.getElementById('overlay').style.display = 'flex';
+        
+        const data = {
+            nama_lengkap: document.getElementById('nama').value,
+            id_jammas: document.getElementById('jammas').value,
+            no_ksu: document.getElementById('ksu').value,
+            aktif_anggota: document.getElementById('aktif_anggota').value,
+            nama_ortu: document.getElementById('ortu').value,
+            jk: document.getElementById('jk').value,
+            tmp_lahir: document.getElementById('tmp').value,
+            tgl_lahir: document.getElementById('tgl').value,
+            usia: document.getElementById('usia').value,
+            status_nikah: document.getElementById('status_nikah').value,
+            status_bina: document.getElementById('status_bina').value,
+            alumni_maz: document.getElementById('maz').value,
+            alamat: document.getElementById('alamat').value,
+            pendidikan: document.getElementById('pendidikan').value,
+            kesehatan: document.getElementById('kesehatan').value,
+            olahraga: document.getElementById('olahraga').value,
+            kesenian: document.getElementById('kesenian').value,
+            wilayah: document.getElementById('wilayah').value,
+            ldk: document.getElementById('ldk').value,
+            telp: document.getElementById('telp').value,
+            aktivitas_utama: document.getElementById('utama').value,
+            bidang_teknik: document.getElementById('teknik').value,
+            waktu_input: new Date().toLocaleString()
+        };
+
+        try {
+            await db.push(data);
+            document.getElementById('form-section').style.display = 'none';
+            document.getElementById('success-message').style.display = 'block';
+            window.scrollTo(0,0);
+        } catch (error) {
+            alert("Kesalahan: " + error.message);
+        } finally {
+            document.getElementById('overlay').style.display = 'none';
+        }
+    });
+</script>
+<script>
+    // 1. Matikan Klik Kanan
+    document.addEventListener('contextmenu', event => event.preventDefault());
+
+    // 2. Matikan Shortcut Keyboard (F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U)
+    document.onkeydown = function (e) {
+        if (e.keyCode == 123) { // F12
+            return false;
+        }
+        if (e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) { // Inspect
+            return false;
+        }
+        if (e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) { // Console
+            return false;
+        }
+        if (e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) { // View Source
+            return false;
+        }
+    };
+
+    // 3. Anti-Debugger (Membingungkan tool Inspect jika terbuka)
+    setInterval(function(){
+        debugger;
+    }, 100);
+</script>
+</body>
+</html>
